@@ -32,7 +32,7 @@ p{margin:6px 0 0}#msg{font-weight:600;min-height:1.5em}
 <h1>Weihnachtsgutschein für Mama</h1>
 <div><label for="code">Paysafecard-Code (16 Ziffern)</label>
 <input id="code" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" aria-describedby="ch"><p id="ch">Noch 16 Ziffern</p></div>
-<fieldset><legend>Betrag</legend><div class="row" id="pre"><button type="button">10</button><button type="button">25</button><button type="button">50</button><button type="button">100</button>
+<fieldset><legend>Betrag in Euro (freiwillig)</legend><div class="row" id="pre"><button type="button">10</button><button type="button">25</button><button type="button">50</button><button type="button">100</button>
 <input id="amount" inputmode="decimal" autocomplete="off" placeholder="Anderer Betrag" aria-label="Betrag in Euro" maxlength="7"></div></fieldset>
 <div class="two"><div><label for="to">Für</label><input id="to" maxlength="24" value="Mama"></div>
 <div><label for="from">Von</label><input id="from" maxlength="24" placeholder="Dein Name"></div></div>
@@ -94,7 +94,7 @@ function draw(){
   fit('Frohe Weihnachten',185,104,940,T,'#fff');
   const to=$('to').value.trim(),from=$('from').value.trim(),a=amount(),d=digits();
   fit('Gutschein'+(to?' für '+to:''),905,62,900,T,'#a3202b');
-  fit(a||'… €',1070,164,900,T,a?'#a3202b':'#d9b3b6');
+  fit(a||'Für dich',1070,a?164:140,900,T,'#a3202b');
   c.font=`400 34px ${B}`;c.fillStyle='#27323f';
   const L=wrap($('text').value.trim(),860).slice(0,4);
   let y=1190-(L.length-1)*22;L.forEach(l=>{c.fillText(l,W/2,y);y+=44});
@@ -116,7 +116,7 @@ let dl=null;const ready=window.claude?.use?window.claude.use('downloads').then(x
 $('f').addEventListener('submit',async e=>{e.preventDefault();
   const say=t=>$('msg').textContent=t;
   if(digits().length<16){say('Bitte erst alle 16 Ziffern vom Code eingeben.');$('code').focus();return}
-  if(!amount()){say('Bitte noch den Betrag auswählen.');$('amount').focus();return}
+  if($('amount').value.trim()&&!amount()){say('Bitte den Betrag prüfen, zum Beispiel 25 oder 25,50.');$('amount').focus();return}
   clearTimeout(timer);draw();
   const hold='Halte das Gutschein-Bild gedrückt und wähle „Bild sichern“.';
   if(!dl){say(hold);$('card').scrollIntoView({block:'center'});return}
