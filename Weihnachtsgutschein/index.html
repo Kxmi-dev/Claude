@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Weihnachtsgutschein für Mama</title>
-<meta name="claude:search" content="Weihnachtlicher Gutschein-Generator fürs Handy. Man gibt einen 16-stelligen paysafecard-Code, Betrag und Gruß ein und bekommt eine Gutscheinkarte mit verschneitem Haus bei Nacht als Bild zum Speichern und Verschicken. Christmas gift card maker, voucher, greeting card.">
+<meta name="claude:search" content="Weihnachtlicher Gutschein-Generator fürs Handy. Man gibt einen 16-stelligen paysafecard-Code, Betrag und Gruß ein und bekommt eine Gutscheinkarte mit verschneitem Haus bei Nacht als A4-PDF zum Ausdrucken oder als Bild. Christmas gift card maker, voucher, greeting card.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Figtree:wght@400;600;700&display=swap">
 <style>
@@ -23,6 +23,7 @@ button[aria-pressed=true]{background:#fff;color:#8b1822}
 #amount{flex:1 1 130px;width:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #save{background:#ffd166;color:#3a1505;font-size:18px;min-height:56px;width:100%}
+#png{width:100%;margin-top:10px}
 :focus-visible{outline:3px solid #ffd166;outline-offset:3px}
 p{margin:6px 0 0}#msg{font-weight:600;min-height:1.5em}
 @media(min-width:820px){main{grid-template-columns:1fr 1fr;align-items:start;padding-top:48px}.pic{order:2}h1{font-size:46px}}
@@ -37,7 +38,7 @@ p{margin:6px 0 0}#msg{font-weight:600;min-height:1.5em}
 <div class="two"><div><label for="to">Für</label><input id="to" maxlength="24" value="Mama"></div>
 <div><label for="from">Von</label><input id="from" maxlength="24" placeholder="Dein Name"></div></div>
 <div><label for="text">Dein Gruß</label><textarea id="text" rows="3" maxlength="150">Danke für alles, was du das ganze Jahr für uns tust. Gönn dir etwas Schönes!</textarea></div>
-<div><button id="save">Gutschein als Bild speichern</button><p id="msg" role="status"></p>
+<div><button id="save">Als PDF zum Ausdrucken speichern</button><button id="png" value="png">Als Bild speichern</button><p id="msg" role="status"></p>
 <p>Der Code wird nirgends gespeichert oder verschickt. Wer das fertige Bild sieht, kann ihn einlösen, also schick es nur ihr.</p></div>
 </form>
 <div class="pic"><img id="card" alt="Vorschau des Gutscheins"></div>
@@ -80,7 +81,9 @@ function fit(t,y,size,w,font,col,weight=400){do c.font=`${weight} ${size}px ${fo
 function wrap(t,w){const out=[];for(const par of t.split('\n')){let l='';for(let x of par.split(/\s+/)){
   while(c.measureText(x).width>w){let n=x.length;while(c.measureText(x.slice(0,n)).width>w)n--;if(l){out.push(l);l=''}out.push(x.slice(0,n));x=x.slice(n)}
   const n=l?l+' '+x:x;if(c.measureText(n).width>w){out.push(l);l=x}else l=n}if(l)out.push(l)}return out}
-function draw(){
+// print: doppelte Auflösung; ohne Code bleibt das Feld weiß zum Reinschreiben
+function draw(print){
+  const k=print===true?2:1;cv.width=W*k;cv.height=H*k;c.setTransform(k,0,0,k,0,0);
   let g=c.createLinearGradient(0,0,0,800);g.addColorStop(0,'#0f2743');g.addColorStop(1,'#3d7795');c.fillStyle=g;c.fillRect(0,0,W,H);
   disc(880,330,120,'rgba(255,240,200,.10)');disc(880,330,76,'#fff0c8');disc(906,312,14,'#f1dca6');disc(862,358,20,'#f1dca6');
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
@@ -101,9 +104,24 @@ function draw(){
   if(from)fit('Von '+from,1325,44,860,T,'#134a3b');
   box(90,1365,900,170,22,'#134a3b');
   fit('Paysafecard-Code',1417,30,800,B,'#cfe6da',600);
-  fit(d.padEnd(16,'•').match(/.{4}/g).join('  '),1494,64,830,B,'#fff',700);
+  if(k>1&&!d)box(120,1432,840,84,12,'#fff');
+  else fit(d.padEnd(16,'•').match(/.{4}/g).join('  '),1494,64,830,B,'#fff',700);
   fit('Einlösbar online überall, wo paysafecard akzeptiert wird',1584,27,900,B,'#4b5866');
-  $('card').src=cv.toDataURL('image/png')}
+  if(k<2)$('card').src=cv.toDataURL('image/png')}
+const bytes=u=>Uint8Array.from(atob(u.split(',')[1]),x=>x.charCodeAt(0));
+// A4-PDF mit einer Seite, die Karte als JPEG mittig darauf
+function pdf(){
+  draw(true);const j=bytes(cv.toDataURL('image/jpeg',.93)),e=new TextEncoder(),parts=[],off=[];let n=0;
+  const add=x=>{const b=typeof x==='string'?e.encode(x):x;parts.push(b);n+=b.length};
+  const obj=(i,...x)=>{off[i]=n;add(i+' 0 obj\n');x.forEach(add);add('\nendobj\n')};
+  const w=524,h=786,q=`q ${w} 0 0 ${h} ${(595-w)/2} ${(842-h)/2} cm /I Do Q`;
+  add('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>');
+  obj(4,`<</Length ${q.length}>>stream\n${q}\nendstream`);
+  obj(5,`<</Type/XObject/Subtype/Image/Width ${W*2}/Height ${H*2}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`,j,'\nendstream');
+  const x=n;add('xref\n0 6\n0000000000 65535 f \n'+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  draw();return new Blob(parts,{type:'application/pdf'})}
 let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(draw,120)};
 const sync=()=>{for(const b of $('pre').querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===$('amount').value.trim())};
 const hint=()=>{const n=16-digits().length;$('ch').textContent=n?`Noch ${n} Ziffer${n>1?'n':''}`:'Code ist vollständig'};
@@ -115,14 +133,14 @@ $('f').addEventListener('input',change);
 let dl=null;const ready=window.claude?.use?window.claude.use('downloads').then(x=>dl=x,()=>{}):null;
 $('f').addEventListener('submit',async e=>{e.preventDefault();
   const say=t=>$('msg').textContent=t;
-  if(digits().length<16){say('Bitte erst alle 16 Ziffern vom Code eingeben.');$('code').focus();return}
+  const png=e.submitter?.value==='png',n=digits().length;
+  if(n<16&&(png||n)){say('Bitte erst alle 16 Ziffern vom Code eingeben.');$('code').focus();return}
   if($('amount').value.trim()&&!amount()){say('Bitte den Betrag prüfen, zum Beispiel 25 oder 25,50.');$('amount').focus();return}
   clearTimeout(timer);draw();
-  const hold='Halte das Gutschein-Bild gedrückt und wähle „Bild sichern“.';
+  const hold='Halte das Gutschein-Bild gedrückt, wähle „Bild sichern“ und drucke das Bild.';
   if(!dl){say(hold);$('card').scrollIntoView({block:'center'});return}
-  try{const bin=atob(cv.toDataURL('image/png').split(',')[1]);
-    await dl.save({filename:'Weihnachtsgutschein.png',data:new Blob([Uint8Array.from(bin,x=>x.charCodeAt(0))],{type:'image/png'})});
-    say('Fertig. Du kannst das Bild jetzt verschicken oder ausdrucken.')}
+  try{await dl.save(png?{filename:'Weihnachtsgutschein.png',data:new Blob([bytes(cv.toDataURL('image/png'))],{type:'image/png'})}:{filename:'Weihnachtsgutschein.pdf',data:pdf()});
+    say(png?'Fertig. Das Bild ist gespeichert.':n?'Fertig. Öffne das PDF und tippe auf Drucken.':'Fertig. Ohne Code gespeichert: Du kannst ihn nach dem Drucken ins weiße Feld schreiben.')}
   catch{say('Nicht gespeichert. '+hold)}});
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)['amount','to','from','text'].forEach((i,n)=>$(i).value=v[n]??'')}catch{}
 sync();hint();draw();
